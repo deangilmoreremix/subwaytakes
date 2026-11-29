@@ -409,18 +409,20 @@ export function CreateTakePage() {
   /** Faceless narrated video: one voice and one picture per scene, then the pictures, the voice and the words are placed on the timeline. */
   async function runNarratedVideo(r: NarratedRequest) {
     if (running || batch?.running || !canGenerate) return;
-    const opts = { input: r.input, style: r.style, aspect: spec.aspect, fps: getProject().fps, voice: { provider: r.voice.provider, voiceId: r.voice.id } } as const;
+    const own = recordings[r.script];
+    const opts = { input: r.input, style: r.style, aspect: spec.aspect, fps: getProject().fps, ...(own ? { recordedAudioUrl: own.url } : { voice: { provider: r.voice.provider, voiceId: r.voice.id } }) } as const;
     const problem = narratedProblem(opts);
     if (problem) { setError(problem); return; }
     const plan = planNarrated(r.input);
     const [tts, img] = await Promise.all([
-      muapi.estimate(TTS_SLUG[r.voice.provider], buildTtsInput(r.voice.provider, plan.script, r.voice.id)).catch(() => null),
+      own ? Promise.resolve({ cost: 0 }) : muapi.estimate(TTS_SLUG[r.voice.provider], buildTtsInput(r.voice.provider, plan.script, r.voice.id)).catch(() => null),
       muapi.estimate(IMAGE_SLUG, { prompt: scenePrompt(plan.beats[0], r.style, spec.aspect, r.input.kind), aspect_ratio: spec.aspect, resolution: '1K', quality: 'low' }).catch(() => null),
     ]);
     const ok = (x: { cost: number } | null) => (x && typeof x.cost === 'number' ? x.cost : null);
     const total = ok(tts) !== null && ok(img) !== null ? ok(tts)! + ok(img)! * plan.beats.length : null;
     if (total !== null && !affordable(total)) return;
-    const msg = total !== null ? `Make a narrated video with ${plan.beats.length} pictures and a voice for about ${formatCredits(total)}?` : `Make a narrated video with ${plan.beats.length} pictures and a voice? The price could not be estimated.`;
+    const what = own ? `${plan.beats.length} pictures and your own recording` : `${plan.beats.length} pictures and a voice`;
+    const msg = total !== null ? `Make a narrated video with ${what} for about ${formatCredits(total)}?` : `Make a narrated video with ${what}? The price could not be estimated.`;
     if (!window.confirm(msg)) return;
     setError('');
     try {
@@ -553,7 +555,7 @@ export function CreateTakePage() {
           )}
         </div>
         <div className="min-w-0 lg:min-h-0">
-          <Inspector onPoll={runPoll} onTour={runTour} onNarrated={runNarratedVideo} narratedBusy={!!running} fileSlot={<ProjectFileCard getProject={getProject} name={projectName} onOpen={(proj, n) => { setProject(proj); requestRename(n); }} />} aiLabel={project.style?.aiLabel !== false} onAiLabel={on => { const cur = getProject(); setProject({ ...cur, style: { ...cur.style, aiLabel: on } }); }} onAddDub={addDubToTimeline} onTemplate={applyTpl} spec={spec} set={set} slug={slug} setSlug={setSlug} jobs={jobs} loading={loading} onAddJob={addJobToTimeline} usedUrls={usedUrls}
+          <Inspector onPoll={runPoll} onTour={runTour} onNarrated={runNarratedVideo} narratedBusy={!!running} narratedRecordings={recordings} onNarratedRecord={setRecordFor} onNarratedClear={line => setRecordings(r => { const n = { ...r }; delete n[line]; return n; })} fileSlot={<ProjectFileCard getProject={getProject} name={projectName} onOpen={(proj, n) => { setProject(proj); requestRename(n); }} />} aiLabel={project.style?.aiLabel !== false} onAiLabel={on => { const cur = getProject(); setProject({ ...cur, style: { ...cur.style, aiLabel: on } }); }} onAddDub={addDubToTimeline} onTemplate={applyTpl} spec={spec} set={set} slug={slug} setSlug={setSlug} jobs={jobs} loading={loading} onAddJob={addJobToTimeline} usedUrls={usedUrls}
             pipeline={pipeline} onPipeline={setPipeline}
             title={resolveTitle(project.style?.title) ?? undefined} onTitle={t => { const cur = getProject(); setProject({ ...cur, style: { ...cur.style, title: t } }); }}
             onBestOf={() => setProject(assembleBestOf(project))} videoClipCount={project.clips.filter(c => c.kind === 'video' && !c.still).length} onBatch={runBatch} batch={batch}

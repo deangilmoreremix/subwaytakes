@@ -64,7 +64,7 @@ function QuoteNote({ spec }: { spec: TakeSpec }) {
   );
 }
 
-export function Inspector({ aiLabel, onAiLabel, fileSlot, onPoll, onTour, onNarrated, narratedBusy, onAddDub, onTemplate, spec, set, slug, setSlug, jobs, loading, onAddJob, usedUrls, clip, onClipChange, pipeline, onPipeline, lipsyncSlot, cutsSlot, characters, hostHint, imageRoute, title, onTitle, onBestOf, videoClipCount, onBatch, batch, onAddSfx, onAddEffect, transition, onTransition, fps, captionFont, onCaptionFont, captionCount, hasCaptions, onGenerateCaptions, onOpenStudio, canGenerate }: {
+export function Inspector({ aiLabel, onAiLabel, fileSlot, onPoll, onTour, onNarrated, narratedBusy, narratedRecordings, onNarratedRecord, onNarratedClear, onAddDub, onTemplate, spec, set, slug, setSlug, jobs, loading, onAddJob, usedUrls, clip, onClipChange, pipeline, onPipeline, lipsyncSlot, cutsSlot, characters, hostHint, imageRoute, title, onTitle, onBestOf, videoClipCount, onBatch, batch, onAddSfx, onAddEffect, transition, onTransition, fps, captionFont, onCaptionFont, captionCount, hasCaptions, onGenerateCaptions, onOpenStudio, canGenerate }: {
   aiLabel: boolean; onAiLabel: (on: boolean) => void;
   /** extra content at the end of the Output tab (the project file card) */
   fileSlot?: ReactNode;
@@ -72,6 +72,9 @@ export function Inspector({ aiLabel, onAiLabel, fileSlot, onPoll, onTour, onNarr
   onTour: (cityIds: string[]) => void;
   onNarrated: (r: NarratedRequest) => void;
   narratedBusy: boolean;
+  narratedRecordings: Record<string, { url: string; seconds: number }>;
+  onNarratedRecord: (script: string) => void;
+  onNarratedClear: (script: string) => void;
   onTemplate: (t: Template) => void; onAddDub: (url: string, label: string, seconds: number) => Promise<void>;
   spec: TakeSpec; set: <K extends keyof TakeSpec>(k: K, v: TakeSpec[K]) => void; slug: string; setSlug: (s: string) => void;
   jobs: ClipJob[]; loading: boolean; onAddJob: (j: ClipJob) => void; usedUrls: Set<string>;
@@ -178,7 +181,7 @@ export function Inspector({ aiLabel, onAiLabel, fileSlot, onPoll, onTour, onNarr
           <BatchBox show={show.id} editableQuestion={show.editableQuestion} duel={show.guests === 2} disabled={spec.format !== 'twoshot' || imageRoute} onBatch={onBatch} batch={batch} />
           <PollBox disabled={spec.format !== 'twoshot' || imageRoute ? 'A poll works with the Two-shot format and a described host.' : ''} onPoll={onPoll} batch={batch} />
           <TourBox disabled={spec.format !== 'twoshot' || imageRoute ? 'A tour works with the Two-shot format and a described host.' : ''} onTour={onTour} batch={batch} />
-          <NarratedBox disabled="" busy={narratedBusy} onRun={onNarrated} quote={spec.quote ? { text: spec.quote.text, attribution: quoteAttribution(spec.quote) } : undefined} verse={spec.verse ? { text: spec.verse.text, attribution: `${spec.verse.ref}${spec.verse.translation === 'custom' ? '' : ` (${spec.verse.translation})`}` } : undefined} />
+          <NarratedBox disabled="" busy={narratedBusy} onRun={onNarrated} recordings={narratedRecordings} onRecord={onNarratedRecord} onClearRecording={onNarratedClear} quote={spec.quote ? { text: spec.quote.text, attribution: quoteAttribution(spec.quote) } : undefined} verse={spec.verse ? { text: spec.verse.text, attribution: `${spec.verse.ref}${spec.verse.translation === 'custom' ? '' : ` (${spec.verse.translation})`}` } : undefined} />
           <details className="rounded-xl border border-line bg-ink-950 p-3 text-[12px] text-zinc-500">
             <summary className="cursor-pointer text-zinc-400">Final prompt</summary>
             <p className="mt-2 whitespace-pre-wrap leading-relaxed">{buildNativePrompt(spec)}</p>
