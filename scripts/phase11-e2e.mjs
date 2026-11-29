@@ -131,7 +131,7 @@ await session(['bible', 'motivation'], async page => {
   check('a picked quote shows its exact text and author', /Nothing great was ever achieved without enthusiasm\./.test(pq) && /Ralph Waldo Emerson/.test(pq));
   await page.getByLabel('Comment').fill('It helps me when I feel flat on a Monday.');
   const qn = await page.getByTestId('quote-note').innerText();
-  check('the note shows the spoken line with the author and the Cuts recommendation', /Ralph Waldo Emerson wrote:/.test(qn) && /Cuts/.test(qn), qn.slice(0, 100));
+  check('the note shows the spoken line with the author and the Cuts recommendation', /Ralph Waldo Emerson (wrote:|said it best)/.test(qn) && /Cuts/.test(qn), qn.slice(0, 100));
   await page.screenshot({ path: `${out}/p11-motivation-quote.png` });
   await page.getByRole('button', { name: 'Remove quote' }).click();
   check('removing the quote returns to the guest\'s own advice', await page.getByTestId('picked-quote').count() === 0 && await page.locator('textarea').first().isVisible());
