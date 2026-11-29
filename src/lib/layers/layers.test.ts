@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_LAYERS, MAX_TEXT, STICKERS, addLayer, clampLayer, layerCss, makeLayer, normalizeLayer, normalizeLayers, pointerToPercent, removeLayer, updateLayer } from './model';
+import { isHostedHttpsUrl, MAX_LAYERS, MAX_TEXT, STICKERS, addLayer, clampLayer, layerCss, makeLayer, normalizeLayer, normalizeLayers, pointerToPercent, removeLayer, updateLayer } from './model';
 
 describe('layers', () => {
   it('keeps a valid text layer, trims it, caps it and defaults the colour', () => {
@@ -57,5 +57,11 @@ describe('layers', () => {
     expect(String(css.box.transform)).toBe('translate(-50%, -50%) rotate(-10deg) scale(2)');
     expect(JSON.stringify(css)).not.toMatch(/3d|perspective|backdrop|inset/i);
     expect(layerCss(l, 1080).fontSize).toBe(65); expect(layerCss(l, 540).fontSize).toBe(32);
+  });
+  it('a picture link must be a real https URL: no empty host, spaces, user:password, other schemes or huge links', () => {
+    for (const bad of ['https://', 'https:// ', 'https://not a valid url', 'https://u:p@host.example/a.png', 'http://x.example/a.png', 'javascript:alert(1)', 'data:image/png;base64,AAAA', 'ftp://x.example/a.png', '', 'https://x.example/' + 'a'.repeat(2100), 5, null]) expect(isHostedHttpsUrl(bad), String(bad)).toBe(false);
+    for (const ok of ['https://cdn.example/a.png', 'https://x.supabase.co/storage/v1/object/public/subwaytakes-media/u/a.png?x=1']) expect(isHostedHttpsUrl(ok), ok).toBe(true);
+    expect(normalizeLayer({ id: 'a', type: 'image', src: 'https://' })).toBeNull();
+    expect(normalizeLayer({ id: 'a', type: 'image', src: 'https://u:p@host.example/a.png' })).toBeNull();
   });
 });

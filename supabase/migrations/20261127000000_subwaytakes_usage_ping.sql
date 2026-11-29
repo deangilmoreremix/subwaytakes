@@ -36,7 +36,8 @@ BEGIN
   IF p_event IS NULL OR p_event NOT IN ('two_shot', 'cuts', 'solo', 'poll', 'tour', 'narrated', 'recast', 'dub', 'batch', 'export', 'captions', 'screen_record', 'own_voice') THEN
     RAISE EXCEPTION 'bad_event';
   END IF;
-  IF (SELECT count(*) FROM (SELECT 1 FROM subwaytakes.usage_events LIMIT 200001) t) > 200000 THEN RETURN false; END IF;
+  -- cheap size check: the planner's row estimate (no table scan); it is refreshed by autovacuum, and the hourly prune keeps the table small
+  IF (SELECT reltuples FROM pg_class WHERE oid = 'subwaytakes.usage_events'::regclass) > 200000 THEN RETURN false; END IF;
   IF (SELECT count(*) FROM subwaytakes.usage_events WHERE created_at > now() - interval '1 minute') >= 600 THEN RETURN false; END IF;
   -- one caller at a time per user, then at most 60 counts a minute from any one user
   PERFORM pg_advisory_xact_lock(hashtextextended('usage:' || uid::text, 0));

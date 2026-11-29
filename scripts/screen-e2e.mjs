@@ -32,11 +32,12 @@ await page.route('https://stub.media.test/**', r => {
   let buf; try { buf = readFileSync(`${media}/${f}`); } catch { return r.fulfill({ status: 404, body: 'nope' }); }
   return r.fulfill({ status: 200, contentType: f.endsWith('.wav') ? 'audio/wav' : 'image/png', headers: { 'access-control-allow-origin': '*' }, body: buf });
 });
-const stored = new Map(); const uploads = [];
+const stored = new Map(); const uploads = []; let failures500 = 1;   // the FIRST upload fails, to test the retry
 await page.route(`${SB}/**`, async r => {
   const req = r.request(); const u = req.url(); const m = req.method();
   if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
   if (u.includes('/storage/v1/object/subwaytakes-media/')) {
+    if (failures500 > 0) { failures500--; return r.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ message: 'storage is down' }) }); }
     const body = req.postDataBuffer(); const k = decodeURIComponent(u.split('/object/subwaytakes-media/')[1].split('?')[0]);
     uploads.push({ path: k, bytes: body?.length ?? 0, ebml: !!body && body.includes(Buffer.from([0x1a, 0x45, 0xdf, 0xa3])) });
     return json(r, { Key: 'subwaytakes-media/x' });
@@ -69,6 +70,10 @@ await page.getByTestId('screen-stop').waitFor({ timeout: 10000 });
 await page.waitForTimeout(3200);
 check('while recording a running clock is shown', /^0:0[2-9]$/.test(await page.getByTestId('screen-clock').innerText()), await page.getByTestId('screen-clock').innerText());
 await page.getByTestId('screen-stop').click();
+await page.getByTestId('screen-retry').waitFor({ timeout: 15000 });
+check('a failed upload keeps the recording and offers Retry upload and Discard', /kept/.test(await page.getByTestId('screen-error').innerText()) && await page.getByTestId('screen-discard').isVisible(), await page.getByTestId('screen-error').innerText());
+check('nothing was added to the timeline yet', !(await page.evaluate(() => (localStorage.getItem('subwaytakes.project.v1') || '').includes('Screen recording'))));
+await page.getByTestId('screen-retry').click();
 await page.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('subwaytakes.project.v1') || '{}').clips?.some(c => c.label === 'Screen recording'); } catch { return false; } }, null, { timeout: 30000 });
 await page.waitForTimeout(500);
 const project = JSON.parse(await page.evaluate(() => localStorage.getItem('subwaytakes.project.v1')));

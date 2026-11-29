@@ -33,7 +33,11 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const round = (v: number, p = 100) => Math.round(v * p) / p;
 const HEX = /^#[0-9a-f]{6}$/i;
-const IMG_URL = /^https:\/\/\S+$/i;
+/** A hosted picture link: https, a real host, no user:password, no spaces, a sane length. Uses the URL parser so malformed links are refused, not just pattern-matched. */
+export function isHostedHttpsUrl(v: unknown): v is string {
+  if (typeof v !== 'string' || v.length > 2000 || /\s/.test(v)) return false;
+  try { const u = new URL(v); return u.protocol === 'https:' && u.hostname.length > 0 && !u.username && !u.password; } catch { return false; }
+}
 const EMOJI = /^(?:\p{Extended_Pictographic}(?:️|‍|\p{Emoji_Modifier})*){1,8}$/u;
 
 /** Keep a layer inside the frame and inside its ranges. */
@@ -57,7 +61,7 @@ export function normalizeLayer(raw: unknown): Layer | null {
     return clampLayer({ ...base, type: 'sticker', text: r.text.trim() });
   }
   if (r.type === 'image') {
-    if (typeof r.src !== 'string' || !IMG_URL.test(r.src) || r.src.length > 2000) return null;
+    if (!isHostedHttpsUrl(r.src)) return null;
     return clampLayer({ ...base, type: 'image', src: r.src });
   }
   return null;
