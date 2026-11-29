@@ -6,7 +6,7 @@ import { DEFAULT_HOST, buildPortraitPrompt, createCharacter, deleteCharacter, ge
 import { generatePortrait, uploadPortrait } from '../lib/muapi/portrait';
 import { useVoices } from '../lib/muapi/useVoices';
 import { SPEED_RANGE, TTS_SLUG, buildTtsInput, clampSpeed, type VoiceProvider } from '../lib/muapi/voices';
-import { runModel } from '../lib/muapi/client';
+import { muapi, runModel } from '../lib/muapi/client';
 import { useAuth } from '../lib/auth';
 import { BlockAction } from '../components/BlockAction';
 import { BackgroundRemover } from '../components/studio/BackgroundRemover';
@@ -112,6 +112,22 @@ function CharacterEditor({ character, canGenerate, onSaved, onDeleted }: { chara
   const [cropOpen, setCropOpen] = useState(false);
   const run = async (kind: typeof busy, fn: () => Promise<void>) => { setErr(''); setBusy(kind); try { await fn(); } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong'); } finally { setBusy(''); } };
 
+  // Bringing your own key the money is the customer's own: ask muapi for the price of each paid button once, show it before the click (the built-in figure is the fallback)
+  const [prices, setPrices] = useState<{ portrait?: number; voice?: number }>({});
+  const voiceKey = `${provider}|${c.voice_id ?? ''}|${c.voice_speed ?? ''}`;
+  useEffect(() => {
+    if (!IS_BYOK || !canGenerate) return;
+    let live = true;
+    const t = setTimeout(() => {
+      const num = (r: { cost: number }) => (typeof r.cost === 'number' ? r.cost : undefined);
+      void muapi.estimate('gpt-image-2-text-to-image', { prompt: buildPortraitPrompt(c), aspect_ratio: '9:16', resolution: '1K', quality: 'low' }).then(r => live && setPrices(p => ({ ...p, portrait: num(r) }))).catch(() => undefined);
+      if (c.voice_id) void muapi.estimate(TTS_SLUG[provider], buildTtsInput(provider, SAMPLE_LINE, c.voice_id, c.voice_speed)).then(r => live && setPrices(p => ({ ...p, voice: num(r) }))).catch(() => undefined);
+    }, 700);
+    return () => { live = false; clearTimeout(t); };
+    // the estimate only depends on the look and the voice, not on every keystroke elsewhere
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canGenerate, voiceKey]);
+
   async function preview() {
     if (previewing) { audioRef.current?.pause(); setPreviewing(false); return; }
     await run('preview', async () => {
@@ -144,7 +160,7 @@ function CharacterEditor({ character, canGenerate, onSaved, onDeleted }: { chara
               <Upload className="h-3.5 w-3.5" />Upload
               <input type="file" accept="image/*" className="sr-only" aria-label="Upload portrait" disabled={!consent.accepted} onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) run('upload', async () => { await persist({ portrait_url: await uploadPortrait(f) }); }); }} />
             </label>
-            <button disabled={!canGenerate || !!busy} onClick={() => run('generate', async () => { await persist({ portrait_url: await generatePortrait(buildPortraitPrompt(c)) }); })} className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-br from-accent to-accent-hot text-[12px] font-semibold text-black disabled:opacity-40"><Sparkles className="h-3.5 w-3.5" />Generate · ~{formatCredits(usdToCredits(0.03))}</button>
+            <button disabled={!canGenerate || !!busy} onClick={() => run('generate', async () => { await persist({ portrait_url: await generatePortrait(buildPortraitPrompt(c)) }); })} className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-br from-accent to-accent-hot text-[12px] font-semibold text-black disabled:opacity-40"><Sparkles className="h-3.5 w-3.5" />Generate · ~{formatCredits(prices.portrait ?? usdToCredits(0.03))}</button>
             <button disabled={!c.portrait_url || !consent.accepted || !!busy} onClick={() => setBgOpen(true)} data-testid="remove-bg" title={c.portrait_url ? 'Cut the person out, free, on this device' : 'Add a portrait first'} className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-white/5 text-[12px] font-medium text-zinc-200 hover:bg-white/10 disabled:opacity-40"><Eraser className="h-3.5 w-3.5" />Remove background</button>
             <button disabled={!c.portrait_url || !consent.accepted || !!busy} onClick={() => setCropOpen(true)} data-testid="crop-portrait" title={c.portrait_url ? 'Crop to 9:16, 1:1 or 16:9' : 'Add a portrait first'} className="flex h-8 items-center justify-center gap-1.5 rounded-lg bg-white/5 text-[12px] font-medium text-zinc-200 hover:bg-white/10 disabled:opacity-40"><Crop className="h-3.5 w-3.5" />Crop</button>
           </div>
@@ -163,7 +179,7 @@ function CharacterEditor({ character, canGenerate, onSaved, onDeleted }: { chara
             <input type="range" className="w-full" min={lo} max={hi} step={0.05} value={clampSpeed(provider, c.voice_speed)} onChange={e => set('voice_speed', Number(e.target.value))} onMouseUp={() => persist({ voice_speed: c.voice_speed })} onTouchEnd={() => persist({ voice_speed: c.voice_speed })} onKeyUp={() => persist({ voice_speed: c.voice_speed })} aria-label="Voice speed" /></div>
           {voicesLocked && <UnlockPrompt feature="voices" />}
           <button disabled={!canGenerate || voicesLocked || !c.voice_id || (busy !== '' && busy !== 'preview')} onClick={preview} className="flex h-9 items-center gap-2 rounded-xl bg-white/5 px-3 text-[13px] font-medium text-zinc-100 hover:bg-white/10 disabled:opacity-40">
-            {busy === 'preview' ? <Loader2 className="h-4 w-4 animate-spin" /> : previewing ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}{previewing ? 'Stop' : 'Preview voice'}
+            {busy === 'preview' ? <Loader2 className="h-4 w-4 animate-spin" /> : previewing ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}{previewing ? 'Stop' : `Preview voice${prices.voice !== undefined ? ` · ~${formatCredits(prices.voice)}` : ''}`}
           </button>
           <div className="grid gap-3 sm:grid-cols-2">
             <div><Label>Hair</Label><input className={inputCls} value={c.hair_description} onChange={e => set('hair_description', e.target.value)} onBlur={() => persist({ hair_description: c.hair_description })} /></div>
