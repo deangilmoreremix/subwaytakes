@@ -1,3 +1,4 @@
+import { ping } from '../../lib/usage/ping';
 import { useRef, useState } from 'react';
 import { Check, Languages, Loader2, Plus, X } from 'lucide-react';
 import { Label } from './ui';
@@ -52,6 +53,7 @@ export function DubPanel({ clip, fps, characters, canGenerate, onAddDub }: {
   const toggle = (id: string) => setLangs(l => (l.includes(id) ? l.filter(x => x !== id) : l.length >= MAX_DUB_LANGUAGES ? l : [...l, id]));
 
   async function start(resume?: { job: ClipJob; state: DubState }) {
+    ping('dub');
     const voice = resume ? resume.state.voice : resolveVoice();
     if (!clip.src || !voice || langs.length === 0 || problem) { setError(problem ?? 'Pick a voice and at least one language.'); return; }
     if (!IS_BYOK && !resume && typeof profile?.credits_balance === 'number' && profile.credits_balance < est.total) { setError(`You need ${(est.total - profile.credits_balance).toLocaleString('en-US')} more credits (this costs about ${est.total.toLocaleString('en-US')}). Add credits in Settings.`); return; }

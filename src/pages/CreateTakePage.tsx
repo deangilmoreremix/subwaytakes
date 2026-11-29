@@ -18,6 +18,7 @@ import { addNarratedClips, planNarrated, scenePrompt } from '../lib/narrated';
 import { TTS_SLUG, buildTtsInput } from '../lib/muapi/voices';
 import type { NarratedRequest } from '../components/studio/NarratedBox';
 import { askPermission, notifyDone } from '../lib/notify';
+import { ping } from '../lib/usage/ping';
 import { TOUR_TAG_FRAMES, planTour, type CityTag } from '../lib/tour';
 import { POLL_RESULT_FRAMES, pollSpecs, tally, type PollAnswer, type PollResults } from '../lib/poll';
 import { runTwoShotImageJob, STILL_APPROX_CREDITS, STILL_MODEL, buildStillInput, buildAnimateInput } from '../lib/interview/twoshot';
@@ -333,7 +334,7 @@ export function CreateTakePage() {
     if (each !== null && !affordable(each * specs.length)) return;
     const msg = each !== null ? `Queue ${specs.length} episodes at about ${formatCredits(each)} each, ${formatCredits(each * specs.length)} in total?` : `Queue ${specs.length} episodes? The price could not be estimated.`;
     if (!window.confirm(msg)) return;
-    const began = Date.now(); void askPermission();
+    const began = Date.now(); void askPermission(); ping('batch');
     setError(''); setBatch({ running: true, done: 0, total: specs.length, failed: [] });
     const failed: string[] = []; let done = 0;
     for (let i = 0; i < specs.length; i++) {
@@ -361,7 +362,7 @@ export function CreateTakePage() {
     if (each !== null && !affordable(each * specs.length)) return;
     const msg = each !== null ? `Make a poll with ${specs.length} guests at about ${formatCredits(each)} each, ${formatCredits(each * specs.length)} in total?` : `Make a poll with ${specs.length} guests? The price could not be estimated.`;
     if (!window.confirm(msg)) return;
-    const began = Date.now(); void askPermission();
+    const began = Date.now(); void askPermission(); ping('poll');
     setError(''); setBatch({ running: true, done: 0, total: specs.length, failed: [] });
     const failed: string[] = []; const made: PollAnswer[] = [];
     for (let i = 0; i < specs.length; i++) {
@@ -399,7 +400,7 @@ export function CreateTakePage() {
     if (each !== null && !affordable(each * stops.length)) return;
     const msg = each !== null ? `Take a tour of ${stops.length} cities at about ${formatCredits(each)} each, ${formatCredits(each * stops.length)} in total?` : `Take a tour of ${stops.length} cities? The price could not be estimated.`;
     if (!window.confirm(msg)) return;
-    const began = Date.now(); void askPermission();
+    const began = Date.now(); void askPermission(); ping('tour');
     setError(''); setBatch({ running: true, done: 0, total: stops.length, failed: [] });
     const failed: string[] = []; let done = 0;
     for (let i = 0; i < stops.length; i++) {
@@ -442,7 +443,7 @@ export function CreateTakePage() {
     const what = own ? `${plan.beats.length} pictures and your own recording` : `${plan.beats.length} pictures and a voice`;
     const msg = total !== null ? `Make a narrated video with ${what} for about ${formatCredits(total)}?` : `Make a narrated video with ${what}? The price could not be estimated.`;
     if (!window.confirm(msg)) return;
-    const began = Date.now(); void askPermission();
+    const began = Date.now(); void askPermission(); ping('narrated');
     setError('');
     try {
       const res = await runNarrated({ ...opts, onStage: label => setRunning(cur => ({ status: 'processing', startedAt: cur?.startedAt ?? Date.now(), stages: [label], stageIdx: 0 })) });
@@ -500,6 +501,7 @@ export function CreateTakePage() {
 
   async function generate() {
     if (running || !canGenerate) return;
+    ping(spec.format === 'cuts' ? 'cuts' : spec.format === 'solo' ? 'solo' : 'two_shot');
     if (spec.format === 'cuts') { await generateCuts(); return; }
     if (pipeline === 'recast') { nav('/recast'); return; }
     if (pipeline === 'lipsync') { await generateLipsync(); return; }

@@ -1,3 +1,4 @@
+import { ping } from '../../lib/usage/ping';
 import { useEffect, useRef, useState } from 'react';
 import { X, Download, Loader2, CheckCircle2, AlertCircle, Film, Image as ImageIcon } from 'lucide-react';
 import { Segmented, Label } from './ui';
@@ -58,7 +59,7 @@ export function ExportDialog({ project, aspect, onClose, onDone }: { project: Pr
         onProgress: p => { setProgress(p.progress); setEta(p.renderEstimatedTime > 0 ? p.renderEstimatedTime : null); },
       });
       setResult({ url: URL.createObjectURL(blob), mb: blob.size / 1_048_576 });
-      setPhase('done'); onDone?.();
+      setPhase('done'); onDone?.(); ping('export');
     } catch (e) {
       if (abort.current?.signal.aborted) { setPhase('idle'); return; }
       const m = e instanceof Error ? e.message : 'Export failed';

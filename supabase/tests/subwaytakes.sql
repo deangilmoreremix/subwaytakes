@@ -126,6 +126,25 @@ SELECT pg_temp.expect('free calls have their own, larger limit', (SELECT true FR
 SELECT pg_temp.fails('an unknown kind is refused', 'SELECT subwaytakes.rate_hit(''00000000-0000-0000-0000-000000000a01'', ''zzz'')', 'bad_kind');
 RESET ROLE;
 
+-- ================================================================ opt-in feature counts
+SET ROLE anon;
+SELECT pg_temp.fails('anon cannot send a feature count', 'SELECT subwaytakes.usage_ping(''poll'')', 'permission denied');
+RESET ROLE;
+SET ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000a01', false);
+SELECT pg_temp.expect('a signed-in user can count a known feature', subwaytakes.usage_ping('poll'));
+SELECT pg_temp.fails('an unknown event name is refused', 'SELECT subwaytakes.usage_ping(''my secret prompt'')', 'bad_event');
+SELECT pg_temp.fails('a null event is refused', 'SELECT subwaytakes.usage_ping(NULL)', 'bad_event');
+SELECT pg_temp.fails('a user cannot read the counts table', 'SELECT * FROM subwaytakes.usage_events', 'permission denied');
+SELECT pg_temp.fails('a user cannot write the counts table directly', 'INSERT INTO subwaytakes.usage_events (event) VALUES (''poll'')', 'permission denied');
+RESET ROLE;
+SELECT pg_temp.expect('the counts table holds no user id', (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'subwaytakes' AND table_name = 'usage_events' AND column_name ILIKE '%user%') = 0);
+SELECT pg_temp.expect('one row was stored, with only the event name', (SELECT count(*) FROM subwaytakes.usage_events WHERE event = 'poll') = 1);
+INSERT INTO subwaytakes.usage_events (event) SELECT 'poll' FROM generate_series(1, 700);
+SET ROLE authenticated;
+SELECT pg_temp.expect('the global per-minute cap stops a flood (returns false, stores nothing)', subwaytakes.usage_ping('poll') IS FALSE);
+RESET ROLE;
+
 -- ================================================================ the whole app can be removed in one statement
 CREATE TEMP TABLE before_drop AS SELECT (SELECT count(*) FROM public.projects) AS p, (SELECT count(*) FROM pg_tables WHERE schemaname = 'public') AS t;
 DROP SCHEMA subwaytakes CASCADE;

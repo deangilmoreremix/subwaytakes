@@ -19,6 +19,7 @@ PSQL=(psql -h "$WORK" -p "$PORT" -U postgres -X -q -v ON_ERROR_STOP=1)
 PSQL+=(-d t)
 MIG="$ROOT/supabase/migrations/20261125000000_subwaytakes_schema.sql"
 HARD="$ROOT/supabase/migrations/20261126000000_subwaytakes_hardening.sql"
+PING="$ROOT/supabase/migrations/20261127000000_subwaytakes_usage_ping.sql"
 
 "${PSQL[@]}" -f "$ROOT/supabase/tests/subwaytakes-bootstrap.sql" >/dev/null
 "${PSQL[@]}" -f "$MIG" >/dev/null
@@ -28,6 +29,9 @@ echo "PASS: migration can be re-applied"
 "${PSQL[@]}" -f "$HARD" >/dev/null
 "${PSQL[@]}" -f "$HARD" >/dev/null 2>"$WORK/third.err" || { echo "FAIL: hardening migration is not re-runnable"; cat "$WORK/third.err"; exit 1; }
 echo "PASS: hardening migration applies twice"
+"${PSQL[@]}" -f "$PING" >/dev/null
+"${PSQL[@]}" -f "$PING" >/dev/null 2>"$WORK/ping.err" || { echo "FAIL: usage-ping migration is not re-runnable"; cat "$WORK/ping.err"; exit 1; }
+echo "PASS: usage-ping migration applies twice"
 # the exposed list must not grow a second 'subwaytakes' on re-apply
 LIST=$("${PSQL[@]}" -At -c "SELECT split_part(c, '=', 2) FROM pg_roles r, unnest(r.rolconfig) c WHERE r.rolname = 'authenticator' AND c LIKE 'pgrst.db_schemas=%'")
 [ "$LIST" = "public, graphql_public, agentos, subwaytakes" ] && echo "PASS: exposed schemas appended once ($LIST)" || { echo "FAIL: exposed schemas ($LIST)"; exit 1; }

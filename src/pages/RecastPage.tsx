@@ -9,6 +9,7 @@ import { useAuth } from '../lib/auth';
 import { BlockAction } from '../components/BlockAction';
 import { IS_BYOK } from '../lib/mode';
 import { askPermission, notifyDone } from '../lib/notify';
+import { ping } from '../lib/usage/ping';
 import { BLOCK_TEXT, CONFIRM_CREDITS, formatCredits, usdToCredits } from '../lib/credits';
 import { UnlockPrompt } from '../components/UnlockPrompt';
 import { FaceConsent } from '../components/FaceConsent';
@@ -148,7 +149,7 @@ export function RecastPage() {
     const total = plan.total;
     if (!st && total > CONFIRM_CREDITS && !window.confirm(`This recast will cost about ${credits(total)}. Continue?`)) return;
     setRunError(''); setWarnings([]); setStages({}); setResult(null); setRunning(true); setStartedAt(Date.now());
-    const began = Date.now(); void askPermission();   // asked here, on the click that starts a long run
+    const began = Date.now(); ping('recast'); void askPermission();   // asked here, on the click that starts a long run
     abort.current = new AbortController();
     try {
       const r = await runRecastJob({

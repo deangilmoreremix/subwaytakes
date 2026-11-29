@@ -11,6 +11,7 @@ import { LegalLinks } from './LegalPage';
 import { ReferralCard } from '../components/ReferralCard';
 import { MuapiKeyCard } from '../components/MuapiKeyCard';
 import { IS_BYOK } from '../lib/mode';
+import { AnalyticsCard } from '../components/AnalyticsCard';
 
 export function SettingsPage() {
   const navigate = useNavigate();
@@ -87,6 +88,7 @@ export function SettingsPage() {
         <div className="mb-6"><ReferralCard /></div>
       </>}
       <div className="mb-6"><BrandKitCard /></div>
+      {IS_BYOK && <div className="mb-6"><AnalyticsCard /></div>}
       <LegalLinks className="mb-8" />
 
       <div className="space-y-8">

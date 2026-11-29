@@ -3,6 +3,7 @@ import { Loader2, MonitorUp, Square } from 'lucide-react';
 import { clock } from '../../lib/audio/record';
 import { screenCaptureSupported, screenErrorText, screenProblem, startScreenCapture, type ScreenSession } from '../../lib/video/screen';
 import { uploadMedia } from '../../lib/storage';
+import { ping } from '../../lib/usage/ping';
 
 /**
  * Record a screen, window or tab (free) and add it to the timeline as a clip: a demo, a reaction, a screen share. The browser asks what to share
@@ -33,7 +34,7 @@ export function ScreenRecordBox({ onAdd, busy }: { onAdd: (r: { url: string; sec
       const problem = screenProblem(rec.seconds, rec.blob.size);
       if (problem) { setError(problem); return; }
       const url = await uploadMedia(rec.blob, `screen.${rec.ext}`);
-      await onAdd({ url, seconds: rec.seconds });
+      await onAdd({ url, seconds: rec.seconds }); ping('screen_record');
     } catch (e) { setError(screenErrorText(e)); } finally { setPhase('idle'); }
   }
 

@@ -1,3 +1,4 @@
+import { ping } from '../../../lib/usage/ping';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PlayerRef } from '@remotion/player';
 import { X, Check, Loader2, AlertCircle, Captions, Cpu, Cloud } from 'lucide-react';
@@ -54,6 +55,7 @@ export function GenerateCaptionsModal({ project, aspect, videoClips, initialClip
   const preview = useMemo(() => sampleProject(project.fps, style, project), [project, style]);
 
   async function start() {
+    ping('captions');
     if (!clip?.src) return;
     setError(''); setNote(''); setStep(0); setPercent(undefined);
     const ctl = new AbortController(); abort.current = ctl; const run = { walked: false }; runRef.current = run;

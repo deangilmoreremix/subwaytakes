@@ -4,6 +4,7 @@ import {
   DEFAULT_WPM, MAX_RECORD_SEC, WPM_RANGE, activeWord, clock, micErrorText, pickRecorderMime, recordingProblem, recordingSupported, recordingToWav, teleprompterPlan,
 } from '../../lib/audio/record';
 import { uploadMedia } from '../../lib/storage';
+import { ping } from '../../lib/usage/ping';
 
 type Phase = 'idle' | 'countdown' | 'recording' | 'review' | 'saving';
 
@@ -104,7 +105,7 @@ export function RecordPanel({ script, onUse, onClose }: { script: string; onUse:
     setPhase('saving'); setError('');
     try {
       const url = await uploadMedia(take.blob, 'my-take.wav');
-      onUse({ url, seconds: take.seconds });
+      onUse({ url, seconds: take.seconds }); ping('own_voice');
     } catch (e) { setPhase('review'); setError(e instanceof Error ? e.message : 'Upload failed. Try again.'); }
   }
 
