@@ -206,6 +206,17 @@ export function CreateTakePage() {
     setSelectedClip(id);
   }, [getProject, setProject]);
 
+  /** A screen recording, added after the last clip. The length is the measured recording time (a recorded webm has no duration of its own). Reads the project after the await. */
+  const addScreenClip = useCallback(async ({ url, seconds }: { url: string; seconds: number }) => {
+    const cur = getProject();
+    const track = cur.tracks.find(t => t.kind === 'video'); if (!track) return;
+    const frames = Math.max(6, Math.round(seconds * cur.fps));
+    const end = cur.clips.filter(c => c.trackId === track.id).reduce((m, c) => Math.max(m, c.start + c.duration), 0);
+    const id = newId('screen');
+    setProject(addClip(cur, { id, trackId: track.id, kind: 'video', label: 'Screen recording', start: end, duration: frames, trimStart: 0, sourceFrames: frames, src: url, volume: 1 }));
+    setSelectedClip(id);
+  }, [getProject, setProject]);
+
   /** A dubbed version of a clip, added after the last clip. Reads the project after the await (see CLAUDE.md). */
   const addDubToTimeline = useCallback(async (url: string, label: string, fallbackSeconds: number) => {
     const secs = await getMediaInfo(url).then(i => i.durationSec).catch(() => fallbackSeconds);
@@ -564,7 +575,7 @@ export function CreateTakePage() {
           )}
         </div>
         <div className="min-w-0 lg:min-h-0">
-          <Inspector onPoll={runPoll} onTour={runTour} onNarrated={runNarratedVideo} narratedBusy={!!running} narratedRecordings={recordings} onNarratedRecord={setRecordFor} onNarratedClear={line => setRecordings(r => { const n = { ...r }; delete n[line]; return n; })} fileSlot={<ProjectFileCard getProject={getProject} name={projectName} onOpen={(proj, n) => { setProject(proj); requestRename(n); }} />} aiLabel={project.style?.aiLabel !== false} onAiLabel={on => { const cur = getProject(); setProject({ ...cur, style: { ...cur.style, aiLabel: on } }); }} onAddDub={addDubToTimeline} onTemplate={applyTpl} spec={spec} set={set} slug={slug} setSlug={setSlug} jobs={jobs} loading={loading} onAddJob={addJobToTimeline} usedUrls={usedUrls}
+          <Inspector onPoll={runPoll} onTour={runTour} onNarrated={runNarratedVideo} narratedBusy={!!running} narratedRecordings={recordings} onNarratedRecord={setRecordFor} onScreenClip={addScreenClip} onNarratedClear={line => setRecordings(r => { const n = { ...r }; delete n[line]; return n; })} fileSlot={<ProjectFileCard getProject={getProject} name={projectName} onOpen={(proj, n) => { setProject(proj); requestRename(n); }} />} aiLabel={project.style?.aiLabel !== false} onAiLabel={on => { const cur = getProject(); setProject({ ...cur, style: { ...cur.style, aiLabel: on } }); }} onAddDub={addDubToTimeline} onTemplate={applyTpl} spec={spec} set={set} slug={slug} setSlug={setSlug} jobs={jobs} loading={loading} onAddJob={addJobToTimeline} usedUrls={usedUrls}
             pipeline={pipeline} onPipeline={setPipeline}
             title={resolveTitle(project.style?.title) ?? undefined} onTitle={t => { const cur = getProject(); setProject({ ...cur, style: { ...cur.style, title: t } }); }}
             onBestOf={() => setProject(assembleBestOf(project))} videoClipCount={project.clips.filter(c => c.kind === 'video' && !c.still).length} onBatch={runBatch} batch={batch}
