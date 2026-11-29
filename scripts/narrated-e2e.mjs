@@ -20,6 +20,7 @@ const session = { access_token: jwt, refresh_token: 'r', token_type: 'bearer', e
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 1000 } });
 await ctx.addInitScript(([s, k]) => { localStorage.setItem('sb-stub-auth-token', JSON.stringify(s)); localStorage.setItem('subwaytakes.muapi.key', k); }, [session, GOOD]);
+await ctx.addInitScript(() => { window.__notif = { asked: 0, shown: 0 }; window.Notification = Object.assign(function () { window.__notif.shown++; }, { permission: 'default', requestPermission: async () => { window.__notif.asked++; return 'granted'; } }); });
 const page = await ctx.newPage();
 page.on('pageerror', e => { if (!/MediaPlaybackError/.test(String(e))) console.log('[pageerror]', String(e).slice(0, 200)); });
 page.on('dialog', d => { console.log('  CONFIRM:', d.message()); d.accept(); });
@@ -76,6 +77,8 @@ check('the pictures are back to back from zero and add up to the voice length', 
 check('the voice is one audio clip of about 12 s', audio.start === 0 && Math.abs(audio.duration - 360) <= 2, String(audio.duration));
 check('the words are captions, in order, matching the story', caps.map(c => c.text).join(' ') === STORY);
 check('pictures drift in different ways and are silent', new Set(stills.map(c => c.still.motion)).size > 1 && stills.every(c => c.volume === 0));
+const notif = await page.evaluate(() => window.__notif);
+check('permission was asked once, when the run started, and no notification fired for a short run in a visible tab', notif.asked === 1 && notif.shown === 0, JSON.stringify(notif));
 writeFileSync(`${out}/narr-project.json`, JSON.stringify(project));
 await page.screenshot({ path: `${out}/02-after.png` });
 await browser.close();

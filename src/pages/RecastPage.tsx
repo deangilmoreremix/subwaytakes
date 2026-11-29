@@ -8,6 +8,7 @@ import { muapi } from '../lib/muapi/client';
 import { useAuth } from '../lib/auth';
 import { BlockAction } from '../components/BlockAction';
 import { IS_BYOK } from '../lib/mode';
+import { askPermission, notifyDone } from '../lib/notify';
 import { BLOCK_TEXT, CONFIRM_CREDITS, formatCredits, usdToCredits } from '../lib/credits';
 import { UnlockPrompt } from '../components/UnlockPrompt';
 import { FaceConsent } from '../components/FaceConsent';
@@ -147,6 +148,7 @@ export function RecastPage() {
     const total = plan.total;
     if (!st && total > CONFIRM_CREDITS && !window.confirm(`This recast will cost about ${credits(total)}. Continue?`)) return;
     setRunError(''); setWarnings([]); setStages({}); setResult(null); setRunning(true); setStartedAt(Date.now());
+    const began = Date.now(); void askPermission();   // asked here, on the click that starts a long run
     abort.current = new AbortController();
     try {
       const r = await runRecastJob({
@@ -156,6 +158,7 @@ export function RecastPage() {
         resume, onStage, onWarning: w => setWarnings(x => [...x, w]), signal: abort.current.signal,
       }, realRecastDeps({ extractFrames: (u, s) => extractFrames(u, s), buildContactSheet }));
       setResult(r); setResumable(await listResumableRecasts().catch(() => []));
+      notifyDone('Your recast is ready', 'The new performer is in. Open SubwayTakes to add it to your timeline.', began);
     } catch (e) {
       const m = e instanceof Error ? e.message : 'Recast failed';
       setRunError(m === 'Cancelled' ? 'Paused. You can resume this recast below; finished steps will not be paid for again.' : m);

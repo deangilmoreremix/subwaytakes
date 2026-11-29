@@ -17,6 +17,7 @@ import { runNarrated, IMAGE_SLUG, narratedProblem } from '../lib/narrated/pipeli
 import { addNarratedClips, planNarrated, scenePrompt } from '../lib/narrated';
 import { TTS_SLUG, buildTtsInput } from '../lib/muapi/voices';
 import type { NarratedRequest } from '../components/studio/NarratedBox';
+import { askPermission, notifyDone } from '../lib/notify';
 import { TOUR_TAG_FRAMES, planTour, type CityTag } from '../lib/tour';
 import { POLL_RESULT_FRAMES, pollSpecs, tally, type PollAnswer, type PollResults } from '../lib/poll';
 import { runTwoShotImageJob, STILL_APPROX_CREDITS, STILL_MODEL, buildStillInput, buildAnimateInput } from '../lib/interview/twoshot';
@@ -321,6 +322,7 @@ export function CreateTakePage() {
     if (each !== null && !affordable(each * specs.length)) return;
     const msg = each !== null ? `Queue ${specs.length} episodes at about ${formatCredits(each)} each, ${formatCredits(each * specs.length)} in total?` : `Queue ${specs.length} episodes? The price could not be estimated.`;
     if (!window.confirm(msg)) return;
+    const began = Date.now(); void askPermission();
     setError(''); setBatch({ running: true, done: 0, total: specs.length, failed: [] });
     const failed: string[] = []; let done = 0;
     for (let i = 0; i < specs.length; i++) {
@@ -332,6 +334,7 @@ export function CreateTakePage() {
       } catch (e) { failed.push(`Episode ${i + 1}: ${e instanceof Error ? e.message : 'failed'}`); } // one failure never stops the rest
       setBatch({ running: true, done, total: specs.length, failed: [...failed] });
     }
+    notifyDone('Your episodes are ready', 'Open SubwayTakes to see them on the timeline.', began);
     setBatch({ running: false, done, total: specs.length, failed });
     setRunning(null);
     await refresh();
@@ -347,6 +350,7 @@ export function CreateTakePage() {
     if (each !== null && !affordable(each * specs.length)) return;
     const msg = each !== null ? `Make a poll with ${specs.length} guests at about ${formatCredits(each)} each, ${formatCredits(each * specs.length)} in total?` : `Make a poll with ${specs.length} guests? The price could not be estimated.`;
     if (!window.confirm(msg)) return;
+    const began = Date.now(); void askPermission();
     setError(''); setBatch({ running: true, done: 0, total: specs.length, failed: [] });
     const failed: string[] = []; const made: PollAnswer[] = [];
     for (let i = 0; i < specs.length; i++) {
@@ -367,6 +371,7 @@ export function CreateTakePage() {
         setProject(addClip(cur, { id: newId('poll'), trackId: track.id, kind: 'effect', label: 'Poll results', start: projectDuration(cur), duration: POLL_RESULT_FRAMES, trimStart: 0, effect: card }));
       }
     }
+    notifyDone('Your poll is ready', 'Open SubwayTakes to see it on the timeline.', began);
     setBatch({ running: false, done: made.length, total: specs.length, failed });
     setRunning(null);
     await refresh();
@@ -383,6 +388,7 @@ export function CreateTakePage() {
     if (each !== null && !affordable(each * stops.length)) return;
     const msg = each !== null ? `Take a tour of ${stops.length} cities at about ${formatCredits(each)} each, ${formatCredits(each * stops.length)} in total?` : `Take a tour of ${stops.length} cities? The price could not be estimated.`;
     if (!window.confirm(msg)) return;
+    const began = Date.now(); void askPermission();
     setError(''); setBatch({ running: true, done: 0, total: stops.length, failed: [] });
     const failed: string[] = []; let done = 0;
     for (let i = 0; i < stops.length; i++) {
@@ -401,6 +407,7 @@ export function CreateTakePage() {
       } catch (e) { failed.push(`${stops[i].label}: ${e instanceof Error ? e.message : 'failed'}`); }
       setBatch({ running: true, done, total: stops.length, failed: [...failed] });
     }
+    notifyDone('Your world tour is ready', 'Open SubwayTakes to see it on the timeline.', began);
     setBatch({ running: false, done, total: stops.length, failed });
     setRunning(null);
     await refresh();
@@ -424,6 +431,7 @@ export function CreateTakePage() {
     const what = own ? `${plan.beats.length} pictures and your own recording` : `${plan.beats.length} pictures and a voice`;
     const msg = total !== null ? `Make a narrated video with ${what} for about ${formatCredits(total)}?` : `Make a narrated video with ${what}? The price could not be estimated.`;
     if (!window.confirm(msg)) return;
+    const began = Date.now(); void askPermission();
     setError('');
     try {
       const res = await runNarrated({ ...opts, onStage: label => setRunning(cur => ({ status: 'processing', startedAt: cur?.startedAt ?? Date.now(), stages: [label], stageIdx: 0 })) });
@@ -435,6 +443,7 @@ export function CreateTakePage() {
         if (sound) setProject(addClip(cur, { id: newId('voice'), trackId: sound.id, kind: 'audio', label: 'Narration', start: projectDuration(cur), duration: Math.max(1, res.audioFrames), trimStart: 0, sourceFrames: res.audioFrames, src: res.audioUrl, volume: 1 }));
         setError(`The voice was made and kept, but no pictures could be created. ${res.warnings.join(' ')}`);
       }
+      notifyDone('Your narrated video is ready', 'Open SubwayTakes to see it on the timeline.', began);
       if (res.scenes.length && res.warnings.length) setError(`Done, with ${res.warnings.length} picture${res.warnings.length > 1 ? 's' : ''} reused: ${res.warnings.join(' ')}`);
     } catch (e) { setError(e instanceof Error ? e.message : 'The narrated video failed'); }
     finally { setRunning(null); }

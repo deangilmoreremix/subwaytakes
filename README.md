@@ -62,6 +62,10 @@ The timeline is saved to localStorage as before AND mirrored to IndexedDB (`src/
 
 Bringing your own key, the money is yours, so every paid button shows muapi's own price first: Create (per clip, with a confirm above $1), poll, tour, narrated and batch runs show a total before they start; Cast now shows live prices on Generate (portrait) and Preview voice, falling back to the built-in figure when muapi's estimate is unavailable; Recast shows its estimate and confirms above $1. Verified with stubbed prices in `scripts/cast-price-e2e.mjs` (only price questions are asked until you click). Real muapi prices are not verified here.
 
+## "Your video is ready" notifications (free)
+
+For long runs (recast, batch, poll, world tour, narrated video) the browser can notify you when a run finishes. Permission is asked only on the click that starts a long run, never on page load, and a notification is shown only when the run took 20 seconds or more AND the tab is in the background. No service worker and no server (so no push when the tab is closed). Verified by unit tests and a stubbed-`Notification` browser check (asked once at the start, nothing shown for a short run in a visible tab); a real notification on a real device is not.
+
 ## Share image and GIF teaser (free)
 
 After an export finishes, the export dialog has "Share it": **Share image** saves a poster PNG from the best moment of your episode (optionally with one line of text along the bottom) and **GIF teaser** saves a looping GIF of up to 3 seconds, 10 frames a second, 480 px wide, refused if it would be too big to share (over about 8 MB). Both are made in the browser from the file you just exported, loaded only when you press the button. Verified with the real GIF encoder on a real exported MP4 (`scripts/share-test.mjs`: real GIF89a, 480 px wide, right shape, 18 frames for a 2-second video, about 1 MB, loops, caption bar present) and through the real export dialog (`SHARE_DIR=<dir> node scripts/export-project.mjs ...`). Not verified: very long or very detailed videos on slow phones (the GIF takes about 2 seconds per second of teaser here on CPU), and how a particular app displays the GIF.
