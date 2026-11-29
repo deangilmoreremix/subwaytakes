@@ -19,6 +19,7 @@ import { TTS_SLUG, buildTtsInput } from '../lib/muapi/voices';
 import type { NarratedRequest } from '../components/studio/NarratedBox';
 import { askPermission, notifyDone } from '../lib/notify';
 import { ping } from '../lib/usage/ping';
+import { addLayer, removeLayer, updateLayer, type Layer } from '../lib/layers/model';
 import { TOUR_TAG_FRAMES, planTour, type CityTag } from '../lib/tour';
 import { POLL_RESULT_FRAMES, pollSpecs, tally, type PollAnswer, type PollResults } from '../lib/poll';
 import { runTwoShotImageJob, STILL_APPROX_CREDITS, STILL_MODEL, buildStillInput, buildAnimateInput } from '../lib/interview/twoshot';
@@ -206,6 +207,17 @@ export function CreateTakePage() {
     setProject(addClip(cur, { id, trackId: track.id, kind: 'video', label: typeof job.input?.take === 'string' ? job.input.take : job.model, start: end, duration: frames, trimStart: 0, sourceFrames: frames, src: job.output_url, volume: 1 }));
     setSelectedClip(id);
   }, [getProject, setProject]);
+
+  // text, stickers and pictures placed on top of the video (project.style.layers); always read from the newest project so a drag never drops an earlier change
+  const [layerId, setLayerId] = useState<string | null>(null);
+  const layers = project.style?.layers ?? [];
+  const setLayers = useCallback((next: Layer[], record = true) => { const cur = getProject(); setProject({ ...cur, style: { ...cur.style, layers: next.length ? next : undefined } }, record); }, [getProject, setProject]);
+  const layerProps = {
+    layers, selectedId: layerId, onSelect: setLayerId, onCheckpoint: checkpoint,
+    onAdd: (l: Layer) => setLayers(addLayer(getProject().style?.layers ?? [], l)),
+    onChange: (id: string, patch: Partial<Omit<Layer, 'id' | 'type'>>) => setLayers(updateLayer(getProject().style?.layers ?? [], id, patch), false),
+    onRemove: (id: string) => setLayers(removeLayer(getProject().style?.layers ?? [], id), false),
+  };
 
   /** A screen recording, added after the last clip. The length is the measured recording time (a recorded webm has no duration of its own). Reads the project after the await. */
   const addScreenClip = useCallback(async ({ url, seconds }: { url: string; seconds: number }) => {
@@ -548,7 +560,7 @@ export function CreateTakePage() {
       <div className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-4 p-4 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex min-h-0 flex-col gap-3">
           <div className="h-[min(56vh,520px)] min-h-[380px] lg:h-auto lg:min-h-0 lg:flex-1">
-            <PreviewCanvas aspect={spec.aspect} job={previewJob} running={running} take={spec.take} question={spokenLines(spec).host} canGenerate={canGenerate} project={project} playerRef={playerRef} />
+            <PreviewCanvas aspect={spec.aspect} job={previewJob} running={running} take={spec.take} question={spokenLines(spec).host} canGenerate={canGenerate} project={project} playerRef={playerRef} layers={layers} selectedLayerId={layerId} onSelectLayer={setLayerId} onMoveLayer={(id, x, y) => setLayers(updateLayer(getProject().style?.layers ?? [], id, { x, y }), false)} onLayerDragStart={checkpoint} />
           </div>
           <div className="flex items-center gap-2 rounded-2xl border border-line bg-ink-850 p-2 shadow-panel">
             <input value={editableText(spec)} onChange={e => setSpec(s => applyTakeEdit(s, e.target.value))} placeholder={isComposed(spec) ? 'What it means to you…' : 'Type a hot take…'} maxLength={220} aria-label={isComposed(spec) ? 'Your own words' : 'Your take'}
@@ -577,7 +589,7 @@ export function CreateTakePage() {
           )}
         </div>
         <div className="min-w-0 lg:min-h-0">
-          <Inspector onPoll={runPoll} onTour={runTour} onNarrated={runNarratedVideo} narratedBusy={!!running} narratedRecordings={recordings} onNarratedRecord={setRecordFor} onScreenClip={addScreenClip} onNarratedClear={line => setRecordings(r => { const n = { ...r }; delete n[line]; return n; })} fileSlot={<ProjectFileCard getProject={getProject} name={projectName} onOpen={(proj, n) => { setProject(proj); requestRename(n); }} />} aiLabel={project.style?.aiLabel !== false} onAiLabel={on => { const cur = getProject(); setProject({ ...cur, style: { ...cur.style, aiLabel: on } }); }} onAddDub={addDubToTimeline} onTemplate={applyTpl} spec={spec} set={set} slug={slug} setSlug={setSlug} jobs={jobs} loading={loading} onAddJob={addJobToTimeline} usedUrls={usedUrls}
+          <Inspector onPoll={runPoll} onTour={runTour} onNarrated={runNarratedVideo} narratedBusy={!!running} narratedRecordings={recordings} onNarratedRecord={setRecordFor} onScreenClip={addScreenClip} layerProps={layerProps} onNarratedClear={line => setRecordings(r => { const n = { ...r }; delete n[line]; return n; })} fileSlot={<ProjectFileCard getProject={getProject} name={projectName} onOpen={(proj, n) => { setProject(proj); requestRename(n); }} />} aiLabel={project.style?.aiLabel !== false} onAiLabel={on => { const cur = getProject(); setProject({ ...cur, style: { ...cur.style, aiLabel: on } }); }} onAddDub={addDubToTimeline} onTemplate={applyTpl} spec={spec} set={set} slug={slug} setSlug={setSlug} jobs={jobs} loading={loading} onAddJob={addJobToTimeline} usedUrls={usedUrls}
             pipeline={pipeline} onPipeline={setPipeline}
             title={resolveTitle(project.style?.title) ?? undefined} onTitle={t => { const cur = getProject(); setProject({ ...cur, style: { ...cur.style, title: t } }); }}
             onBestOf={() => setProject(assembleBestOf(project))} videoClipCount={project.clips.filter(c => c.kind === 'video' && !c.still).length} onBatch={runBatch} batch={batch}

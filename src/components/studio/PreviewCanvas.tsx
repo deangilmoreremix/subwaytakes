@@ -8,6 +8,8 @@ import type { Project } from '../../lib/timeline/types';
 import { clsx } from '../../lib/format';
 import type { Aspect } from '../../lib/muapi/registry';
 import type { ClipJob } from '../../lib/muapi/jobs';
+import { LayerHandles } from './LayerHandles';
+import type { Layer } from '../../lib/layers/model';
 
 export interface Running { status: string; startedAt: number; /** custom stage labels (lipsync) and the active index */ stages?: string[]; stageIdx?: number }
 
@@ -23,7 +25,9 @@ function Elapsed({ since }: { since: number }) {
 
 const ASPECT_CLASS: Record<Aspect, string> = { '9:16': 'aspect-[9/16] h-full max-h-full', '16:9': 'aspect-video w-full', '1:1': 'aspect-square h-full max-h-full' };
 
-export function PreviewCanvas({ aspect, job, running, take, question = "So what's ur take?", canGenerate, project, playerRef }: { aspect: Aspect; job?: ClipJob; running?: Running | null; take: string; question?: string; canGenerate: boolean; project: Project; playerRef: RefObject<PlayerRef> }) {
+export function PreviewCanvas({ aspect, job, running, take, question = "So what's ur take?", canGenerate, project, playerRef, layers = [], selectedLayerId = null, onSelectLayer, onMoveLayer, onLayerDragStart }: {
+  layers?: readonly Layer[]; selectedLayerId?: string | null; onSelectLayer?: (id: string) => void; onMoveLayer?: (id: string, x: number, y: number) => void; onLayerDragStart?: () => void;
+  aspect: Aspect; job?: ClipJob; running?: Running | null; take: string; question?: string; canGenerate: boolean; project: Project; playerRef: RefObject<PlayerRef> }) {
   const duration = projectDuration(project);
   const showPlayer = duration > 0 && !running;
   const [w, h] = COMP_SIZE[aspect];
@@ -36,7 +40,11 @@ export function PreviewCanvas({ aspect, job, running, take, question = "So what'
         {showPlayer ? (
           <Player ref={playerRef} component={EpisodeComposition} inputProps={{ project }} durationInFrames={Math.max(1, duration)} fps={project.fps}
             compositionWidth={w} compositionHeight={h} style={{ width: '100%', height: '100%' }} acknowledgeRemotionLicense loop clickToPlay={false} />
-        ) : job?.output_url && !running ? (
+        ) : null}
+        {showPlayer && layers.length > 0 && onSelectLayer && onMoveLayer ? (
+          <LayerHandles layers={layers} selectedId={selectedLayerId} onSelect={onSelectLayer} onMove={onMoveLayer} onDragStart={onLayerDragStart ?? (() => undefined)} />
+        ) : null}
+        {showPlayer ? null : job?.output_url && !running ? (
           <video key={job.id} src={job.output_url} controls playsInline loop className="h-full w-full object-cover" />
         ) : (
           <div className="absolute inset-0 bg-gradient-to-b from-[#1b1408] via-[#0d0d12] to-[#050507]">

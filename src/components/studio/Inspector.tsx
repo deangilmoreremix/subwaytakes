@@ -6,6 +6,8 @@ import { ClipReframe } from './ClipReframe';
 import { PollBox } from './PollBox';
 import { TourBox } from './TourBox';
 import { ScreenRecordBox } from './ScreenRecordBox';
+import { LayerPanel } from './LayerPanel';
+import type { Layer } from '../../lib/layers/model';
 import { NarratedBox, type NarratedRequest } from './NarratedBox';
 import { attribution as quoteAttribution } from '../../lib/quotes';
 import { DEFAULT_LOOK, LOOKS, lookOf } from '../../lib/interview/looks';
@@ -65,7 +67,7 @@ function QuoteNote({ spec }: { spec: TakeSpec }) {
   );
 }
 
-export function Inspector({ aiLabel, onAiLabel, fileSlot, onPoll, onTour, onNarrated, narratedBusy, narratedRecordings, onNarratedRecord, onNarratedClear, onScreenClip, onAddDub, onTemplate, spec, set, slug, setSlug, jobs, loading, onAddJob, usedUrls, clip, onClipChange, pipeline, onPipeline, lipsyncSlot, cutsSlot, characters, hostHint, imageRoute, title, onTitle, onBestOf, videoClipCount, onBatch, batch, onAddSfx, onAddEffect, transition, onTransition, fps, captionFont, onCaptionFont, captionCount, hasCaptions, onGenerateCaptions, onOpenStudio, canGenerate }: {
+export function Inspector({ aiLabel, onAiLabel, fileSlot, onPoll, onTour, onNarrated, narratedBusy, narratedRecordings, onNarratedRecord, onNarratedClear, onScreenClip, layerProps, onAddDub, onTemplate, spec, set, slug, setSlug, jobs, loading, onAddJob, usedUrls, clip, onClipChange, pipeline, onPipeline, lipsyncSlot, cutsSlot, characters, hostHint, imageRoute, title, onTitle, onBestOf, videoClipCount, onBatch, batch, onAddSfx, onAddEffect, transition, onTransition, fps, captionFont, onCaptionFont, captionCount, hasCaptions, onGenerateCaptions, onOpenStudio, canGenerate }: {
   aiLabel: boolean; onAiLabel: (on: boolean) => void;
   /** extra content at the end of the Output tab (the project file card) */
   fileSlot?: ReactNode;
@@ -77,6 +79,7 @@ export function Inspector({ aiLabel, onAiLabel, fileSlot, onPoll, onTour, onNarr
   onNarratedRecord: (script: string) => void;
   onNarratedClear: (script: string) => void;
   onScreenClip: (r: { url: string; seconds: number }) => void | Promise<void>;
+  layerProps: { layers: readonly Layer[]; selectedId: string | null; onSelect: (id: string | null) => void; onAdd: (l: Layer) => void; onChange: (id: string, patch: Partial<Omit<Layer, 'id' | 'type'>>) => void; onRemove: (id: string) => void; onCheckpoint: () => void };
   onTemplate: (t: Template) => void; onAddDub: (url: string, label: string, seconds: number) => Promise<void>;
   spec: TakeSpec; set: <K extends keyof TakeSpec>(k: K, v: TakeSpec[K]) => void; slug: string; setSlug: (s: string) => void;
   jobs: ClipJob[]; loading: boolean; onAddJob: (j: ClipJob) => void; usedUrls: Set<string>;
@@ -184,6 +187,7 @@ export function Inspector({ aiLabel, onAiLabel, fileSlot, onPoll, onTour, onNarr
           <PollBox disabled={spec.format !== 'twoshot' || imageRoute ? 'A poll works with the Two-shot format and a described host.' : ''} onPoll={onPoll} batch={batch} />
           <TourBox disabled={spec.format !== 'twoshot' || imageRoute ? 'A tour works with the Two-shot format and a described host.' : ''} onTour={onTour} batch={batch} />
           <NarratedBox disabled="" busy={narratedBusy} onRun={onNarrated} recordings={narratedRecordings} onRecord={onNarratedRecord} onClearRecording={onNarratedClear} quote={spec.quote ? { text: spec.quote.text, attribution: quoteAttribution(spec.quote) } : undefined} verse={spec.verse ? { text: spec.verse.text, attribution: `${spec.verse.ref}${spec.verse.translation === 'custom' ? '' : ` (${spec.verse.translation})`}` } : undefined} />
+          <LayerPanel {...layerProps} />
           <ScreenRecordBox onAdd={onScreenClip} busy={narratedBusy} />
           <details className="rounded-xl border border-line bg-ink-950 p-3 text-[12px] text-zinc-500">
             <summary className="cursor-pointer text-zinc-400">Final prompt</summary>

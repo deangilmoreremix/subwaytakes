@@ -5,6 +5,7 @@ import { cropStyle } from '../../lib/timeline/crop';
 import { PollResultsCard } from './PollResultsCard';
 import { CityTagCard } from './CityTagCard';
 import { StillClip } from './StillClip';
+import { LayersLayer } from './LayersLayer';
 import { TransitionSeries, linearTiming } from '@remotion/transitions';
 import { LightLeak } from '@remotion/light-leaks';
 import { buildChains } from '../../lib/timeline/chains';
@@ -79,6 +80,7 @@ export function EpisodeComposition({ project }: EpisodeProps) {
         </Sequence>
       ))}
       {resolveTitle(project.style?.title) && <TitleOverlay title={applyBrandToTitle(resolveTitle(project.style?.title)!, project.style?.brand)} fontFamily={titleFont.family} fontWeight={titleFont.weight} />}
+      {project.style?.layers?.length ? <LayersLayer layers={project.style.layers} fontFamily={titleFont.family} fontWeight={titleFont.weight} /> : null}
       <BrandLayer brand={project.style?.brand} aiLabel={project.style?.aiLabel !== false} fontFamily={titleFont.family} fontWeight={titleFont.weight} />
       {project.style?.captions
         ? <CaptionsLayer clips={captions} style={project.style.captions} />

@@ -8,6 +8,7 @@ import { normalizeCrop } from '../timeline/crop';
 import { normalizePollResults } from '../poll';
 import { normalizeCityTag } from '../tour';
 import { isMotion } from '../narrated';
+import { normalizeLayers } from '../layers/model';
 
 export const FILE_APP = 'subwaytakes';
 export const FILE_VERSION = 1;
@@ -69,6 +70,9 @@ export function parseProjectFile(text: string): ParsedFile {
   for (const c of p.clips) { const cc = c as { crop?: unknown }; if ('crop' in cc) { const n = normalizeCrop(cc.crop); if (n) cc.crop = n; else delete cc.crop; } }
   // a still picture clip keeps only a known drift; anything else is a plain clip again
   for (const c of p.clips) { const cc = c as { still?: { motion?: unknown } }; if ('still' in cc) { if (cc.still && typeof cc.still === 'object' && isMotion(cc.still.motion)) cc.still = { motion: cc.still.motion }; else delete cc.still; } }
+  // layers (text, stickers, pictures) are validated one by one; junk is dropped and the list is capped
+  const st = (p as { style?: { layers?: unknown } }).style;
+  if (st && typeof st === 'object' && 'layers' in st) { const ls = normalizeLayers(st.layers); if (ls.length) st.layers = ls; else delete st.layers; }
   const name = typeof f.name === 'string' && f.name.trim() ? f.name.trim().slice(0, 80) : 'Opened episode';
   return { ok: true, name, project: ensureTracks(p as Project) };
 }
