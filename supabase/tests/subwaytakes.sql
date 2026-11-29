@@ -140,9 +140,18 @@ SELECT pg_temp.fails('a user cannot write the counts table directly', 'INSERT IN
 RESET ROLE;
 SELECT pg_temp.expect('the counts table holds no user id', (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'subwaytakes' AND table_name = 'usage_events' AND column_name ILIKE '%user%') = 0);
 SELECT pg_temp.expect('one row was stored, with only the event name', (SELECT count(*) FROM subwaytakes.usage_events WHERE event = 'poll') = 1);
+SELECT pg_temp.fails('a user cannot read the limiter table', 'SET ROLE authenticated; SELECT * FROM subwaytakes.usage_user_hits', 'permission denied');
+RESET ROLE;
+SET ROLE authenticated;
+SELECT pg_temp.expect('one user can send up to 60 counts a minute', (SELECT bool_and(subwaytakes.usage_ping('poll')) FROM generate_series(1, 59)));
+SELECT pg_temp.expect('the 61st count from the same user is refused (returns false)', subwaytakes.usage_ping('poll') IS FALSE);
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000a02', false);
+SELECT pg_temp.expect('another user is NOT affected by the first user hitting their cap', subwaytakes.usage_ping('poll'));
+RESET ROLE;
+SELECT pg_temp.expect('the limiter table holds no event name', (SELECT count(*) FROM information_schema.columns WHERE table_schema = 'subwaytakes' AND table_name = 'usage_user_hits' AND column_name ILIKE '%event%') = 0);
 INSERT INTO subwaytakes.usage_events (event) SELECT 'poll' FROM generate_series(1, 700);
 SET ROLE authenticated;
-SELECT pg_temp.expect('the global per-minute cap stops a flood (returns false, stores nothing)', subwaytakes.usage_ping('poll') IS FALSE);
+SELECT pg_temp.expect('the global per-minute cap still stops a flood from a user who is under their own cap', subwaytakes.usage_ping('poll') IS FALSE);
 RESET ROLE;
 
 -- ================================================================ the whole app can be removed in one statement
