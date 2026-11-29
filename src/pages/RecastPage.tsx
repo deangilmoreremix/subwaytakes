@@ -7,6 +7,7 @@ import { clsx } from '../lib/format';
 import { muapi } from '../lib/muapi/client';
 import { useAuth } from '../lib/auth';
 import { BlockAction } from '../components/BlockAction';
+import { IS_BYOK } from '../lib/mode';
 import { BLOCK_TEXT, CONFIRM_CREDITS, formatCredits, usdToCredits } from '../lib/credits';
 import { UnlockPrompt } from '../components/UnlockPrompt';
 import { FaceConsent } from '../components/FaceConsent';
@@ -338,7 +339,7 @@ export function RecastPage() {
               <div className="mb-1 flex items-center justify-between"><span className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">Estimated cost</span>{out && !out.error && <span className="tnum text-[11px] text-zinc-600">{out.seconds}s render</span>}</div>
               {plan.lines.map(([k, v]) => <div key={k} className="flex justify-between text-zinc-500"><span>{k}</span><span className="tnum">{credits(v)}</span></div>)}
               <div className="flex justify-between border-t border-line pt-2 text-[13px] font-semibold text-white"><span>Total</span><span className="tnum" data-testid="recast-total">{credits(plan.total)}</span></div>
-              <p className="text-[10px] text-zinc-600">{liveRender != null ? 'The render price is live; the other steps are typical prices.' : 'Typical prices until the live render price loads.'} The render is priced per second of output. Credits for a failed step are refunded.</p>
+              <p className="text-[10px] text-zinc-600">{liveRender != null ? 'The render price is live; the other steps are typical prices.' : 'Typical prices until the live render price loads.'} The render is priced per second of output.{!IS_BYOK && ' Credits for a failed step are refunded.'}</p>
             </div>
 
             {blocking && !running && <p className="mt-3 flex gap-1.5 text-[11px] text-amber-300/90"><AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />{blocking}</p>}

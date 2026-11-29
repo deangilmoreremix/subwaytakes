@@ -113,6 +113,7 @@ export function SettingsPage() {
               />
             </div>
 
+            {!IS_BYOK && (
             <div>
               <label className="block text-sm font-medium text-zinc-300 mb-2">Subscription</label>
               <div className="flex items-center gap-3">
@@ -125,6 +126,7 @@ export function SettingsPage() {
 
               </div>
             </div>
+            )}
           </div>
         </section>
 
