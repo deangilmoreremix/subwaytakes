@@ -26,7 +26,7 @@ await page.goto(`${base}/create`);
 await page.getByRole('button', { name: 'Export', exact: true }).waitFor(); await page.waitForTimeout(1500);
 await page.getByRole('button', { name: 'Export', exact: true }).click();
 await page.getByRole('button', { name: 'Start export' }).click();
-const r = await Promise.race([page.getByText('Export ready').waitFor({ timeout: 300000 }).then(() => 'done'), page.getByText('Try again').waitFor({ timeout: 300000 }).then(() => 'error')]);
+const r = await Promise.race([page.getByText('Export ready').waitFor({ timeout: Number(process.env.EXPORT_TIMEOUT_MS) || 300000 }).then(() => 'done'), page.getByText('Try again').waitFor({ timeout: Number(process.env.EXPORT_TIMEOUT_MS) || 300000 }).then(() => 'error')]);
 if (r === 'error') { console.log('EXPORT_ERROR', await page.locator('[role=dialog] .text-red-300').allInnerTexts()); console.log(logs.join('\n')); await browser.close(); process.exit(2); }
 // SHARE_DIR=<dir>: also use the Share buttons of the finished export and save what they download (poster and GIF)
 if (process.env.SHARE_DIR) {
