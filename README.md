@@ -190,6 +190,7 @@ Add `--run --cap 200` to the smoke test to make one real cheap generation with a
 | `npm run typecheck` | TypeScript check |
 | `npm run lint` | ESLint |
 | `npm test` | Unit tests (vitest) |
+| `node scripts/look-e2e.mjs`, `tour-e2e.mjs`, `narrated-e2e.mjs`, `poll-e2e.mjs` | Stubbed browser runs of the new video kinds (they print PASS/FAIL; the tour, poll and narrated ones also save a project for a real export) |
 
 Live and browser scripts live in `scripts/` (see `CLAUDE.md`). The live ones are dry runs unless you pass `--run` and a spend cap.
 
